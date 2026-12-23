@@ -561,7 +561,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "altair", specifier = ">=5.0" },
-    { name = "duckdb", marker = "extra == 'test'", specifier = ">=1.0" },
+    { name = "duckdb", marker = "extra == 'test'", specifier = ">=1.5" },
     { name = "maturin", marker = "extra == 'dev'", specifier = ">=1.4" },
     { name = "narwhals", specifier = ">=2.15.0" },
     { name = "pyarrow", specifier = ">=15.0" },
@@ -572,7 +572,7 @@ provides-extras = ["test", "dev"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "duckdb", specifier = ">=1.0" },
+    { name = "duckdb", specifier = ">=1.5" },
     { name = "maturin", specifier = ">=1.11.5" },
     { name = "pyarrow", specifier = ">=15.0" },
     { name = "pytest", specifier = ">=9.0.2" },

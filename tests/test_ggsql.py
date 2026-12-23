@@ -237,7 +237,7 @@ class _SalesReader:
 
     def execute_sql(self, sql):
         self.queries.append(sql)
-        return self.con.execute(sql).arrow()
+        return self.con.execute(sql).to_arrow_table()
 
     def register(self, name, table, replace=False):
         self.con.register(name, table)
@@ -612,7 +612,7 @@ class TestCustomReader:
                 self.conn = duckdb.connect()
 
             def execute_sql(self, sql: str) -> pa.Table:
-                return self.conn.execute(sql).arrow()
+                return self.conn.execute(sql).to_arrow_table()
 
             def register(self, name: str, table: pa.Table, _replace: bool) -> None:
                 self.conn.register(name, table)
@@ -663,7 +663,7 @@ class TestCustomReader:
                 )
 
             def execute_sql(self, sql: str) -> pa.Table:
-                return self.conn.execute(sql).arrow()
+                return self.conn.execute(sql).to_arrow_table()
 
             def register(self, name: str, table: pa.Table, _replace: bool) -> None:
                 self.conn.register(name, table)
@@ -694,7 +694,7 @@ class TestCustomReader:
 
             def execute_sql(self, sql: str) -> pa.Table:
                 self.execute_calls.append(sql)
-                return self.conn.execute(sql).arrow()
+                return self.conn.execute(sql).to_arrow_table()
 
             def register(self, name: str, table: pa.Table, _replace: bool) -> None:
                 self.conn.register(name, table)
@@ -719,7 +719,7 @@ class TestCustomReader:
                 self.con = ibis.duckdb.connect()
 
             def execute_sql(self, sql: str) -> pa.Table:
-                return self.con.con.execute(sql).arrow()
+                return self.con.con.execute(sql).to_arrow_table()
 
             def register(
                 self, name: str, table: pa.Table, replace: bool = True
@@ -1079,7 +1079,7 @@ class _CountingReader:
 
     def execute_sql(self, sql: str) -> pa.Table:
         self.calls += 1
-        return self.conn.execute(sql).arrow()
+        return self.conn.execute(sql).to_arrow_table()
 
     def register(self, name: str, table: pa.Table, _replace: bool) -> None:
         self.conn.register(name, table)

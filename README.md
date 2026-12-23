@@ -364,7 +364,7 @@ class IbisReader:
         # Add other backends as needed
 
     def execute_sql(self, sql: str) -> pa.Table:
-        return self.con.con.execute(sql).arrow()
+        return self.con.con.execute(sql).to_arrow_table()
 
     def register(self, name: str, table: pa.Table, replace: bool = False) -> None:
         self.con.create_table(name, table, overwrite=replace)
