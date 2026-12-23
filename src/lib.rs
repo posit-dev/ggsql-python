@@ -13,8 +13,8 @@ use arrow::ipc::writer::StreamWriter;
 
 use ggsql::dataframe::DataFrame;
 use ggsql::reader::cache::{CacheConfig, CacheConfigOverride};
-use ggsql::reader::Spec;
 use ggsql::reader::{CachingReader as RustCachingReader, DuckDBReader as RustDuckDBReader, Reader};
+use ggsql::reader::{ResolvedPlot, ResolvedSpec};
 use ggsql::validate::{validate as rust_validate, ValidationWarning};
 use ggsql::writer::{
     HepWriter as RustHepWriter, PdfWriter as RustPdfWriter, SvgWriter as RustSvgWriter,
@@ -381,12 +381,26 @@ impl Reader for PyReaderBridge {
         })
     }
 
-    fn execute(&self, query: &str) -> ggsql::Result<ggsql::reader::Spec> {
+    fn execute(&self, query: &str) -> ggsql::Result<ResolvedSpec> {
         ggsql::reader::execute_with_reader(self, query)
     }
 
     fn dialect(&self) -> &dyn ggsql::reader::SqlDialect {
         &ANSI_DIALECT
+    }
+}
+
+/// Execute a query, accepting only plots: `Spec` and the writers have no
+/// table support, so a TABULATE query is rejected here.
+fn execute_plot(reader: &dyn Reader, query: &str) -> PyResult<PySpec> {
+    let resolved = reader
+        .execute(query)
+        .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))?;
+    match resolved {
+        ResolvedSpec::Plot(plot) => Ok(PySpec { inner: *plot }),
+        ResolvedSpec::Table(_) => Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
+            "TABULATE queries are not supported by the ggsql Python package yet; use VISUALISE",
+        )),
     }
 }
 
@@ -400,9 +414,7 @@ macro_rules! try_native_readers {
     ($query:expr, $reader:expr, $($native_type:ty),*) => {{
         $(
             if let Ok(native) = $reader.downcast::<$native_type>() {
-                return native.borrow().inner.execute($query)
-                    .map(|s| PySpec { inner: s })
-                    .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()));
+                return execute_plot(&native.borrow().inner, $query);
             }
         )*
     }};
@@ -554,10 +566,7 @@ impl PyDuckDBReader {
     /// >>> writer = VegaLiteWriter()
     /// >>> json_output = writer.render(spec)
     fn execute(&self, query: &str) -> PyResult<PySpec> {
-        self.inner
-            .execute(query)
-            .map(|s| PySpec { inner: s })
-            .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))
+        execute_plot(&self.inner, query)
     }
 }
 
@@ -790,10 +799,7 @@ impl PyCachingReader {
     /// ValueError
     ///     If the query syntax is invalid or SQL execution fails.
     fn execute(&self, query: &str) -> PyResult<PySpec> {
-        self.inner
-            .execute(query)
-            .map(|s| PySpec { inner: s })
-            .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))
+        execute_plot(&self.inner, query)
     }
 }
 
@@ -855,7 +861,7 @@ impl PyVegaLiteWriter {
     /// >>> json_output = writer.render(spec)
     fn render(&self, spec: &PySpec) -> PyResult<String> {
         self.inner
-            .render(&spec.inner)
+            .render_plot(&spec.inner)
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))
     }
 }
@@ -1156,7 +1162,7 @@ impl PyValidated {
 /// >>> json_output = writer.render(spec)
 #[pyclass(name = "Spec")]
 struct PySpec {
-    inner: Spec,
+    inner: ResolvedPlot,
 }
 
 #[pymethods]
@@ -1294,7 +1300,9 @@ fn validate(query: &str) -> PyResult<PyValidated> {
     Ok(PyValidated {
         sql: v.sql().to_string(),
         visual: v.visual().to_string(),
-        has_visual: v.has_visual(),
+        // `has_spec()` is also true for TABULATE; `visual()` starts at the
+        // first VISUALISE/TABULATE keyword, which decides the query's kind.
+        has_visual: v.has_spec() && !starts_with_tabulate(v.visual()),
         valid: v.valid(),
         errors: v
             .errors()
@@ -1317,6 +1325,13 @@ fn validate(query: &str) -> PyResult<PyValidated> {
             })
             .collect(),
     })
+}
+
+fn starts_with_tabulate(visual: &str) -> bool {
+    const KEYWORD: &str = "TABULATE";
+    visual
+        .get(..KEYWORD.len())
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(KEYWORD))
 }
 
 /// Execute a ggsql query using a custom Python reader.
@@ -1367,10 +1382,7 @@ fn execute(query: &str, reader: &Bound<'_, PyAny>) -> PyResult<PySpec> {
     let bridge = PyReaderBridge {
         obj: reader.clone().unbind(),
     };
-    bridge
-        .execute(query)
-        .map(|s| PySpec { inner: s })
-        .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))
+    execute_plot(&bridge, query)
 }
 
 // ============================================================================

@@ -90,7 +90,7 @@ spec = reader.execute(
     SELECT * FROM sales
     VISUALISE date AS x, revenue AS y, region AS color
     DRAW line
-    LABEL title => 'Sales by Region'
+    TITLE main => 'Sales by Region'
     """
 )
 
@@ -216,8 +216,6 @@ Result of `reader.execute()`, containing resolved visualization ready for render
 - `data() -> pyarrow.Table | None` - Main query result data
 - `layer_data(index: int) -> pyarrow.Table | None` - Layer-specific data (if filtered)
 - `stat_data(index: int) -> pyarrow.Table | None` - Statistical transform data
-- `layer_sql(index: int) -> str | None` - Layer filter SQL
-- `stat_sql(index: int) -> str | None` - Stat transform SQL
 - `warnings() -> list[dict]` - Validation warnings from execution
 
 ### Functions
@@ -344,7 +342,7 @@ class AdvancedReader:
         del self.tables[name]
 ```
 
-Native readers like `DuckDBReader` use an optimized fast path, while custom Python readers are automatically bridged via IPC serialization.
+Native readers like `DuckDBReader` use an optimized fast path, while custom Python readers are automatically bridged via the Arrow C Data Interface.
 
 ### Ibis Reader Example
 
@@ -416,7 +414,7 @@ pytest tests/ -v
 - Python >= 3.10
 - altair >= 5.0
 - narwhals >= 2.15
-- pyarrow >= 14.0
+- pyarrow >= 15.0
 
 ## License
 

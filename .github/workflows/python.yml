@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         # NOTE: windows is pinned to windows-2022 (not windows-latest).
-        # ggsql 0.5.2 pins duckdb ~1.10502, whose bundled build uses
+        # ggsql 0.6.0 pins duckdb ~1.10502, whose bundled build uses
         # stdext::checked_array_iterator (via vendored fmt). That symbol is
         # deprecated but present in windows-2022's VS2022/v143 STL, and fully
         # removed in the VS2026/v145 STL that windows-latest now provides, so
