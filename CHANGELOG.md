@@ -1,6 +1,13 @@
 # Changelog
 
-## UNRELEASED
+## 0.6.0
+
+### Breaking changes
+
+- ggsql 0.6.0 renames two pieces of query syntax. Queries using the old names now fail. The error often names the replacement, but can be a generic parse error (e.g. for `LABEL x => 'X', y => 'Y'`):
+  - The `LABEL` clause is now `TITLE`, its `title` keyword is now `main`, and `subtitle` is now `sub`: `LABEL title => 'Sales'` becomes `TITLE main => 'Sales'`, and `LABEL x => 'X', y => 'Y'` becomes `TITLE x => 'X', y => 'Y'`.
+  - `SCALE ... RENAMING` is now `SCALE ... LABEL`: `SCALE x RENAMING 'a' => 'A'` becomes `SCALE x LABEL 'a' => 'A'`.
+- Columns named `tabulate`, or named `title` when they come directly after `VISUALISE`, must now be quoted: `VISUALISE "title" AS x`.
 
 ### Added
 
@@ -11,8 +18,15 @@
 
 - Removed `Spec.layer_sql()` and `Spec.stat_sql()`. These mirrored a vestigial Rust API that returned `None` in every released crate since v0.1.6 (the backing fields were never populated after the scale-syntax rewrite) and was removed upstream in ggsql PR #569. No functionality is lost.
 
+### Fixed
+
+- `ggsql.validate()` no longer rejects `DRAW spatial` queries that leave out the `geometry` mapping and rely on the geometry column being detected automatically.
+- `duckdb://` connection strings now apply their query parameters, so `DuckDBReader("duckdb://file.duckdb?access_mode=read_only")` opens the file read-only. In 0.5.2 the parameters became part of the file name.
+
 ### Changed
 
+- Upgraded to ggsql Rust crate v0.6.0 (from v0.5.2). Default axis breaks, and the default number of bins on binned scales, differ from 0.5.2, so existing plots may look slightly different. See the [crate changelog](https://github.com/posit-dev/ggsql/blob/main/CHANGELOG.md) for the full list of language and rendering changes.
+- The crate's new `TABULATE` clause is not supported from Python yet; executing a `TABULATE` query raises a `ValueError`, although `ggsql.validate()` accepts it (with `has_visual()` false).
 - Data now crosses the Python↔Rust boundary via the zero-copy Arrow C Data Interface instead of Arrow IPC serialization, reducing memory copies and peak RSS for large results (on a 1M-row × 50-col register+read microbenchmark: ~5.7× faster, ~1 GB lower peak RSS). Set `GGSQL_ARROW_IPC=1` to restore the previous IPC behavior. The minimum pyarrow version is now 15.
 
 ## 0.5.2
