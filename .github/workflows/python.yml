@@ -66,6 +66,9 @@ jobs:
         with:
           command: build
           args: --release
+          # Build against the same glibc baseline as release-python.yml, so the
+          # wheel's compatibility doesn't depend on the runner's OS version.
+          manylinux: 2_28
           sccache: false
 
       - name: Install wheel and test dependencies
