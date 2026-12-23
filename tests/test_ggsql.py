@@ -58,6 +58,12 @@ class TestValidate:
         assert validated.sql() == "SELECT 1 AS x, 2 AS y"
         assert validated.visual() == ""
 
+    @pytest.mark.parametrize(
+        "query", ["SELECT 1 AS x TABULATE *", "SELECT 1 AS x tabulate x"]
+    )
+    def test_tabulate_is_not_a_visual(self, query):
+        assert not ggsql.validate(query).has_visual()
+
     def test_invalid_query_has_errors(self):
         validated = ggsql.validate("SELECT 1 VISUALISE DRAW invalid_geom")
         assert not validated.valid()
@@ -218,6 +224,28 @@ class TestWriterRender:
         assert "layer" in spec_dict
 
 
+class _SalesReader:
+    """Custom reader whose private connection holds the only `sales` table."""
+
+    def __init__(self):
+        self.queries = []
+        self.con = duckdb.connect()
+        self.con.register(
+            "sales",
+            pa.table({"iso_a3": ["USA", "USA", "BRA"], "revenue": [10.0, 5.0, 7.0]}),
+        )
+
+    def execute_sql(self, sql):
+        self.queries.append(sql)
+        return self.con.execute(sql).to_arrow_table()
+
+    def register(self, name, table, replace=False):
+        self.con.register(name, table)
+
+    def unregister(self, name):
+        self.con.unregister(name)
+
+
 class TestSpatial:
     """Tests for spatial (map) layers via the VegaLiteWriter."""
 
@@ -267,6 +295,34 @@ class TestSpatial:
         # The chart survives Altair-level round-tripping (this is how the
         # spec reaches the browser widget)
         assert "projection" in chart.to_dict()
+
+    def test_choropleth_through_caching_reader(self):
+        """A builtin map joins to a table only the wrapped source can see."""
+        query = """
+            WITH t AS (SELECT iso_a3, SUM(revenue) AS revenue FROM sales GROUP BY 1)
+            SELECT w.*, t.revenue FROM ggsql:world w LEFT JOIN t ON w.iso_a3 = t.iso_a3
+            VISUALISE DRAW spatial MAPPING revenue AS fill
+        """
+        validated = ggsql.validate(query)
+        assert validated.valid(), validated.errors()
+
+        source = _SalesReader()
+        reader = ggsql.CachingReader(source)
+        spec = reader.execute(query)
+
+        fill = spec.layer_data(0).column("__ggsql_aes_fill__").to_pylist()
+        assert sorted(v for v in fill if v is not None) == [7.0, 15.0]
+        assert len(fill) > 100
+
+        chart = ggsql.VegaLiteWriter().render_chart(spec)
+        assert "geoshape" in json.dumps(chart.to_dict())
+
+        # The source sees only its own table, and only once: repeating the
+        # query is served from the memo.
+        reader.execute(query)
+        assert len(source.queries) == 1
+        assert "sales" in source.queries[0]
+        assert "ggsql:world" not in source.queries[0]
 
 
 class TestRenderAltairDataFrameConversion:
@@ -556,7 +612,7 @@ class TestCustomReader:
                 self.conn = duckdb.connect()
 
             def execute_sql(self, sql: str) -> pa.Table:
-                return self.conn.execute(sql).arrow()
+                return self.conn.execute(sql).to_arrow_table()
 
             def register(self, name: str, table: pa.Table, _replace: bool) -> None:
                 self.conn.register(name, table)
@@ -607,7 +663,7 @@ class TestCustomReader:
                 )
 
             def execute_sql(self, sql: str) -> pa.Table:
-                return self.conn.execute(sql).arrow()
+                return self.conn.execute(sql).to_arrow_table()
 
             def register(self, name: str, table: pa.Table, _replace: bool) -> None:
                 self.conn.register(name, table)
@@ -638,7 +694,7 @@ class TestCustomReader:
 
             def execute_sql(self, sql: str) -> pa.Table:
                 self.execute_calls.append(sql)
-                return self.conn.execute(sql).arrow()
+                return self.conn.execute(sql).to_arrow_table()
 
             def register(self, name: str, table: pa.Table, _replace: bool) -> None:
                 self.conn.register(name, table)
@@ -663,7 +719,7 @@ class TestCustomReader:
                 self.con = ibis.duckdb.connect()
 
             def execute_sql(self, sql: str) -> pa.Table:
-                return self.con.con.execute(sql).arrow()
+                return self.con.con.execute(sql).to_arrow_table()
 
             def register(
                 self, name: str, table: pa.Table, replace: bool = True
@@ -1023,7 +1079,7 @@ class _CountingReader:
 
     def execute_sql(self, sql: str) -> pa.Table:
         self.calls += 1
-        return self.conn.execute(sql).arrow()
+        return self.conn.execute(sql).to_arrow_table()
 
     def register(self, name: str, table: pa.Table, _replace: bool) -> None:
         self.conn.register(name, table)
@@ -1084,6 +1140,16 @@ class TestCachingReader:
         spec = reader.execute("SELECT * FROM mytab VISUALISE x, y DRAW point")
         assert spec.metadata()["rows"] == 2
 
+    def test_unregister_routes_reads_back_to_primary(self):
+        primary = _CountingReader()
+        reader = ggsql.CachingReader(primary)
+        reader.register("t", pa.table({"v": [100]}))
+        assert reader.execute_sql("SELECT * FROM t").column("v").to_pylist() == [100]
+        assert primary.calls == 0
+        reader.unregister("t")
+        reader.execute_sql("SELECT * FROM t")
+        assert primary.calls == 1
+
     def test_memoizes_identical_reads(self):
         primary = _CountingReader()
         reader = ggsql.CachingReader(primary)
@@ -1120,6 +1186,24 @@ class TestCachingReader:
         reader.execute_sql("SELECT * FROM t")
         reader.execute_sql("SELECT * FROM t")
         assert primary.calls == 2
+
+
+class TestTabulate:
+    """TABULATE has no Python support yet, so executing it raises."""
+
+    QUERY = "SELECT 1 AS x TABULATE *"
+
+    def test_duckdb_reader(self):
+        with pytest.raises(ValueError, match="TABULATE queries are not supported"):
+            ggsql.DuckDBReader("duckdb://memory").execute(self.QUERY)
+
+    def test_caching_reader(self):
+        with pytest.raises(ValueError, match="TABULATE queries are not supported"):
+            ggsql.CachingReader("duckdb://memory").execute(self.QUERY)
+
+    def test_custom_reader(self):
+        with pytest.raises(ValueError, match="TABULATE queries are not supported"):
+            ggsql.execute(self.QUERY, _CountingReader())
 
 
 class TestCachingReaderCapabilities:

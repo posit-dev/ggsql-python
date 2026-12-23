@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "ggsql"
-version = "0.5.2"
+version = "0.6.0"
 description = "SQL extension for declarative data visualization"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,7 +24,7 @@ dependencies = [
 Repository = "https://github.com/posit-dev/ggsql-python"
 
 [project.optional-dependencies]
-test = ["pytest>=7.0", "duckdb>=1.0", "pyarrow>=15.0"]
+test = ["pytest>=7.0", "duckdb>=1.5", "pyarrow>=15.0"]
 dev = ["maturin>=1.4"]
 
 [tool.maturin]
@@ -34,7 +34,7 @@ module-name = "ggsql._ggsql"
 
 [dependency-groups]
 dev = [
-    "duckdb>=1.0",
+    "duckdb>=1.5",
     "maturin>=1.11.5",
     "pyarrow>=15.0",
     "pytest>=9.0.2",

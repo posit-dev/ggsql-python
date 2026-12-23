@@ -1,6 +1,6 @@
 [package]
 name = "ggsql-python"
-version = "0.5.2"
+version = "0.6.0"
 edition = "2021"
 authors = ["ggsql Team"]
 license = "MIT"
@@ -16,7 +16,10 @@ crate-type = ["cdylib"]
 [dependencies]
 pyo3 = { version = "0.26", features = ["extension-module", "abi3-py310"] }
 arrow = { version = "58", default-features = false, features = ["ipc", "ffi"] }
-ggsql = { version = "0.5.2", default-features = false, features = ["duckdb", "vegalite", "builtin-data", "svg", "pdf", "hep", "spatial"] }
+# Cargo.lock holds zygos (a transitive dependency) at 0.5.0: hephaestus 0.5.x,
+# which ggsql 0.6.0 requires, does not compile against zygos 0.5.1 or 0.5.2. After a
+# `cargo update`, restore it with `cargo update -p zygos --precise 0.5.0`.
+ggsql = { version = "0.6.0", default-features = false, features = ["duckdb", "vegalite", "builtin-data", "svg", "pdf", "hep", "spatial"] }
 
 [features]
 default = []

@@ -335,12 +335,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d20789868f4b01b2f2caec9f5c4e0213b41e3e5702a50157d699ae31ced2fcb"
 
 [[package]]
-name = "by_address"
-version = "1.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64fa3c856b712db6612c019f14756e64e4bcea13337a6b33b696333a9eaa2d06"
-
-[[package]]
 name = "bytecheck"
 version = "0.6.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -663,12 +657,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 
 [[package]]
-name = "fast-srgb8"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dd2e7510819d6fbf51a5545c8f922716ecfb14df168a3242f7d33e0239efe6a1"
-
-[[package]]
 name = "fastrand"
 version = "2.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -907,9 +895,9 @@ dependencies = [
 
 [[package]]
 name = "ggsql"
-version = "0.5.2"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c535e6c8cbf264bb23ffac458ddc2837ffeb502a8c52c9885ec4d71d008467b"
+checksum = "fe34e0e0c5a97751c1ea1c4e255928910a32dae1a6645b1fe2ff25b029a6f97e"
 dependencies = [
  "arrow",
  "bytes",
@@ -920,22 +908,21 @@ dependencies = [
  "fontique",
  "geozero",
  "hephaestus",
- "palette",
  "rand 0.8.6",
  "regex",
  "rusqlite",
  "serde",
  "serde_json",
- "sprintf",
  "thiserror 1.0.69",
  "tree-sitter",
  "tree-sitter-ggsql",
  "uuid",
+ "zygos",
 ]
 
 [[package]]
 name = "ggsql-python"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "arrow",
  "ggsql",
@@ -1029,9 +1016,9 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hephaestus"
-version = "0.4.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "755ec8c5f3f62917c498d1fdbc6704dad9432c5f523696337895601342aa8c43"
+checksum = "cf199fee7c85475e92a100acba1aa820b90865a777757ab3afbcc9dde212583f"
 dependencies = [
  "clipper2-rust",
  "flate2",
@@ -1041,6 +1028,7 @@ dependencies = [
  "pulldown-cmark",
  "skrifa 0.44.0",
  "thiserror 2.0.18",
+ "zygos",
 ]
 
 [[package]]
@@ -1749,29 +1737,6 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "palette"
-version = "0.7.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4cbf71184cc5ecc2e4e1baccdb21026c20e5fc3dcf63028a086131b3ab00b6e6"
-dependencies = [
- "approx",
- "fast-srgb8",
- "palette_derive",
-]
-
-[[package]]
-name = "palette_derive"
-version = "0.7.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f5030daf005bface118c096f510ffb781fc28f9ab6a32ab224d8631be6851d30"
-dependencies = [
- "by_address",
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
 
 [[package]]
 name = "parking_lot"
@@ -2653,15 +2618,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sprintf"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0e59842c3aac5c7901ea11bbb02e60e5d67263b43d4361dec9303cca8e764eb"
-dependencies = [
- "thiserror 2.0.18",
-]
-
-[[package]]
 name = "sqlite-wasm-rs"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3016,9 +2972,9 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter-ggsql"
-version = "0.5.2"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea99c672901d7873273d3f2bc114f2de85dcf602408639879555124470ac17d4"
+checksum = "da40bc0b9328596b16e57022ae3a314341204b079ae47ad48bb8aabb2dd5bed9"
 dependencies = [
  "cc",
  "tree-sitter",
@@ -3854,4 +3810,13 @@ dependencies = [
  "crc32fast",
  "log",
  "simd-adler32",
+]
+
+[[package]]
+name = "zygos"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97e2e0b6594104cfe267f438c9c4e49974e2d0110fbbe492067f6b9293e2da80"
+dependencies = [
+ "peniko",
 ]
